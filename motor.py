@@ -206,3 +206,142 @@ class MotorVotacao:
 
     def __exit__(self, tipo, valor, traceback):
         self.fechar()
+
+            # Retorna os dados gerais da eleicao
+    def obter_status(self):
+
+        with self.lock:
+
+            return {
+                "estado": self.executar(lib.obter_estado),
+
+                "total_eleitores": self.executar(
+                    lib.obter_total_eleitores
+                ),
+
+                "total_votantes": self.executar(
+                    lib.obter_total_votantes
+                ),
+
+                "votos_validos": self.executar(
+                    lib.obter_votos_validos
+                ),
+
+                "votos_brancos": self.executar(
+                    lib.obter_votos_brancos
+                ),
+
+                "votos_nulos": self.executar(
+                    lib.obter_votos_nulos
+                ),
+
+                "fila_comum": self.executar(
+                    lib.obter_tamanho_fila_comum
+                ),
+
+                "fila_prioritaria": self.executar(
+                    lib.obter_tamanho_fila_prioritaria
+                ),
+
+                "cabine_ocupada": bool(self.executar(
+                    lib.obter_cabine_ocupada
+                )),
+
+                "eleitor_atual": self.executar(
+                    lib.obter_eleitor_atual
+                ).decode("utf-8", errors="replace")
+            }
+
+    # Retorna o ranking produzido em C
+    def obter_ranking(self):
+
+        with self.lock:
+
+            quantidade = self.executar(
+                lib.obter_total_candidatos
+            )
+
+            validos = self.executar(
+                lib.obter_votos_validos
+            )
+
+            candidatos = []
+
+            for i in range(quantidade):
+
+                votos = self.executar(
+                    lib.obter_votos_candidato, i
+                )
+
+                candidatos.append({
+                    "posicao": i + 1,
+
+                    "numero": self.executar(
+                        lib.obter_numero_candidato, i
+                    ),
+
+                    "nome": self.executar(
+                        lib.obter_nome_candidato, i
+                    ).decode("utf-8", errors="replace"),
+
+                    "partido": self.executar(
+                        lib.obter_partido_candidato, i
+                    ).decode("utf-8", errors="replace"),
+
+                    "votos": votos,
+
+                    "percentual": round(
+                        votos / validos * 100, 2
+                    ) if validos else 0
+                })
+
+            return candidatos
+
+            # Configura as novas funcoes de consulta
+consultas_inteiras = [
+    "obter_estado",
+    "obter_total_eleitores",
+    "obter_total_votantes",
+    "obter_votos_validos",
+    "obter_votos_brancos",
+    "obter_votos_nulos",
+    "obter_tamanho_fila_comum",
+    "obter_tamanho_fila_prioritaria",
+    "obter_cabine_ocupada",
+    "obter_total_candidatos"
+]
+
+for nome in consultas_inteiras:
+    configurar_funcao(
+        nome, [Ponteiro], Inteiro
+    )
+
+configurar_funcao(
+    "obter_eleitor_atual",
+    [Ponteiro],
+    Texto
+)
+
+configurar_funcao(
+    "obter_numero_candidato",
+    [Ponteiro, Inteiro],
+    Inteiro
+)
+
+configurar_funcao(
+    "obter_nome_candidato",
+    [Ponteiro, Inteiro],
+    Texto
+)
+
+configurar_funcao(
+    "obter_partido_candidato",
+    [Ponteiro, Inteiro],
+    Texto
+)
+
+configurar_funcao(
+    "obter_votos_candidato",
+    [Ponteiro, Inteiro],
+    Inteiro
+)
