@@ -57,3 +57,7 @@ dkms.conf
 /sistema_votacao
 
 /testes
+
+/libvotacao.so
+__pycache__/
+.venv/
