@@ -1,7 +1,564 @@
+#include "votacao.h"
+
+// ========================================
+// LISTA.C
+// ========================================
+#include <stdio.h>
+#include <stdlib.h>
+
+// Cria uma lista dinamicamente
+ListaCandidatos *criar_lista(void) {
+    ListaCandidatos *lista = malloc(sizeof(ListaCandidatos));
+
+    if (lista == NULL) {
+        return NULL;
+    }
+
+    lista->inicio = NULL;
+    lista->tamanho = 0;
+
+    return lista;
+}
+
+// Verifica se a lista esta vazia
+int lista_vazia(const ListaCandidatos *lista) {
+    return lista == NULL || lista->inicio == NULL;
+}
+
+// Busca um candidato pelo numero
+NoCandidato *buscar_candidato(
+    const ListaCandidatos *lista, int numero
+) {
+    if (lista == NULL) {
+        return NULL;
+    }
+
+    NoCandidato *atual = lista->inicio;
+
+    while (atual != NULL) {
+        if (atual->candidato.numero == numero) {
+            return atual;
+        }
+
+        atual = atual->proximo;
+    }
+
+    return NULL;
+}
+
+// Verifica qual candidato deve aparecer primeiro
+static int vem_antes(Candidato a, Candidato b) {
+    if (a.votos != b.votos) {
+        return a.votos > b.votos;
+    }
+
+    return a.numero < b.numero;
+}
+
+// Insere um no na posicao correta do ranking
+static void inserir_ordenado(
+    ListaCandidatos *lista, NoCandidato *novo
+) {
+    if (lista->inicio == NULL ||
+        vem_antes(novo->candidato, lista->inicio->candidato)) {
+
+        novo->proximo = lista->inicio;
+        lista->inicio = novo;
+
+        return;
+    }
+
+    NoCandidato *atual = lista->inicio;
+
+    while (atual->proximo != NULL &&
+           !vem_antes(novo->candidato,
+                      atual->proximo->candidato)) {
+
+        atual = atual->proximo;
+    }
+
+    novo->proximo = atual->proximo;
+    atual->proximo = novo;
+}
+
+// Cadastra um novo candidato
+int inserir_candidato(
+    ListaCandidatos *lista, Candidato candidato
+) {
+    if (lista == NULL || candidato.numero <= 0) {
+        return 0;
+    }
+
+    // Impede numeros duplicados
+    if (buscar_candidato(lista, candidato.numero) != NULL) {
+        return 0;
+    }
+
+    NoCandidato *novo = malloc(sizeof(NoCandidato));
+
+    if (novo == NULL) {
+        return 0;
+    }
+
+    candidato.votos = 0;
+
+    novo->candidato = candidato;
+    novo->proximo = NULL;
+
+    inserir_ordenado(lista, novo);
+
+    lista->tamanho++;
+
+    return 1;
+}
+
+// Remove um candidato pelo numero
+int remover_candidato(
+    ListaCandidatos *lista, int numero
+) {
+    if (lista_vazia(lista)) {
+        return 0;
+    }
+
+    NoCandidato *atual = lista->inicio;
+    NoCandidato *anterior = NULL;
+
+    while (atual != NULL &&
+           atual->candidato.numero != numero) {
+
+        anterior = atual;
+        atual = atual->proximo;
+    }
+
+    if (atual == NULL) {
+        return 0;
+    }
+
+    // Nao permite remover candidatos que receberam votos
+    if (atual->candidato.votos > 0) {
+        return 0;
+    }
+
+    if (anterior == NULL) {
+        lista->inicio = atual->proximo;
+    } else {
+        anterior->proximo = atual->proximo;
+    }
+
+    free(atual);
+
+    lista->tamanho--;
+
+    return 1;
+}
+
+// Reorganiza a lista de acordo com os votos
+void ordenar_lista(ListaCandidatos *lista) {
+    if (lista_vazia(lista)) {
+        return;
+    }
+
+    NoCandidato *atual = lista->inicio;
+
+    lista->inicio = NULL;
+
+    while (atual != NULL) {
+        NoCandidato *proximo = atual->proximo;
+
+        atual->proximo = NULL;
+
+        inserir_ordenado(lista, atual);
+
+        atual = proximo;
+    }
+}
+
+// Registra um voto e atualiza a posicao do candidato
+int registrar_voto(
+    ListaCandidatos *lista, int numero
+) {
+    if (lista_vazia(lista)) {
+        return 0;
+    }
+
+    NoCandidato *atual = lista->inicio;
+    NoCandidato *anterior = NULL;
+
+    // Localiza o candidato
+    while (atual != NULL &&
+           atual->candidato.numero != numero) {
+
+        anterior = atual;
+        atual = atual->proximo;
+    }
+
+    if (atual == NULL) {
+        return 0;
+    }
+
+    // Retira o no da sua posicao atual
+    if (anterior == NULL) {
+        lista->inicio = atual->proximo;
+    } else {
+        anterior->proximo = atual->proximo;
+    }
+
+    // Incrementa a quantidade de votos
+    atual->candidato.votos++;
+
+    atual->proximo = NULL;
+
+    // Reinsere o no na posicao correta
+    inserir_ordenado(lista, atual);
+
+    return 1;
+}
+
+// Calcula o total de votos validos
+int total_votos(const ListaCandidatos *lista) {
+    if (lista == NULL) {
+        return 0;
+    }
+
+    int total = 0;
+
+    const NoCandidato *atual = lista->inicio;
+
+    while (atual != NULL) {
+        total += atual->candidato.votos;
+        atual = atual->proximo;
+    }
+
+    return total;
+}
+
+// Exibe o ranking atualizado
+void exibir_ranking(const ListaCandidatos *lista) {
+    if (lista_vazia(lista)) {
+        printf("Nenhum candidato cadastrado.\n");
+        return;
+    }
+
+    int total = total_votos(lista);
+    int posicao = 1;
+
+    const NoCandidato *atual = lista->inicio;
+
+    printf("\n===== APURACAO EM TEMPO REAL =====\n");
+
+    while (atual != NULL) {
+        float percentual = 0.0f;
+
+        if (total > 0) {
+            percentual =
+                (100.0f * atual->candidato.votos) / total;
+        }
+
+        printf("\n%d lugar\n", posicao);
+        printf("Numero: %d\n", atual->candidato.numero);
+        printf("Nome: %s\n", atual->candidato.nome);
+        printf("Partido: %s\n", atual->candidato.partido);
+        printf("Votos: %d\n", atual->candidato.votos);
+        printf("Percentual: %.2f%%\n", percentual);
+
+        atual = atual->proximo;
+        posicao++;
+    }
+
+    printf("\nTotal de votos validos: %d\n", total);
+}
+
+// Libera toda a memoria da lista
+void liberar_lista(ListaCandidatos *lista) {
+    if (lista == NULL) {
+        return;
+    }
+
+    NoCandidato *atual = lista->inicio;
+
+    while (atual != NULL) {
+        NoCandidato *proximo = atual->proximo;
+
+        free(atual);
+
+        atual = proximo;
+    }
+
+    free(lista);
+}
+
+// ========================================
+// FILA.C
+// ========================================
+#include <stdio.h>
+#include <stdlib.h>
+
+// Cria uma fila dinamicamente
+Fila *criar_fila(void) {
+    Fila *fila = malloc(sizeof(Fila));
+
+    if (fila == NULL) {
+        return NULL;
+    }
+
+    fila->inicio = NULL;
+    fila->fim = NULL;
+    fila->tamanho = 0;
+
+    return fila;
+}
+
+// Verifica se a fila esta vazia
+int fila_vazia(const Fila *fila) {
+    return fila == NULL || fila->inicio == NULL;
+}
+
+// Insere um eleitor no final da fila
+int enfileirar(Fila *fila, Eleitor eleitor) {
+    if (fila == NULL) {
+        return 0;
+    }
+
+    NoFila *novo = malloc(sizeof(NoFila));
+
+    if (novo == NULL) {
+        return 0;
+    }
+
+    novo->eleitor = eleitor;
+    novo->proximo = NULL;
+
+    if (fila_vazia(fila)) {
+        fila->inicio = novo;
+    } else {
+        fila->fim->proximo = novo;
+    }
+
+    fila->fim = novo;
+    fila->tamanho++;
+
+    return 1;
+}
+
+// Remove o primeiro eleitor da fila
+int desenfileirar(Fila *fila, Eleitor *eleitor) {
+    if (fila_vazia(fila) || eleitor == NULL) {
+        return 0;
+    }
+
+    NoFila *removido = fila->inicio;
+
+    *eleitor = removido->eleitor;
+
+    fila->inicio = removido->proximo;
+
+    if (fila->inicio == NULL) {
+        fila->fim = NULL;
+    }
+
+    free(removido);
+    fila->tamanho--;
+
+    return 1;
+}
+
+// Consulta o primeiro eleitor sem remover
+int consultar_inicio(const Fila *fila, Eleitor *eleitor) {
+    if (fila_vazia(fila) || eleitor == NULL) {
+        return 0;
+    }
+
+    *eleitor = fila->inicio->eleitor;
+
+    return 1;
+}
+
+// Exibe todos os eleitores da fila
+void exibir_fila(const Fila *fila) {
+    if (fila_vazia(fila)) {
+        printf("Fila vazia.\n");
+        return;
+    }
+
+    const NoFila *atual = fila->inicio;
+
+    printf("\n--- FILA COMUM ---\n");
+
+    while (atual != NULL) {
+        printf("ID: %d | Nome: %s | Idade: %d\n",
+               atual->eleitor.id,
+               atual->eleitor.nome,
+               atual->eleitor.idade);
+
+        atual = atual->proximo;
+    }
+
+    printf("Total na fila: %d\n", fila->tamanho);
+}
+
+// Libera toda a memoria utilizada pela fila
+void liberar_fila(Fila *fila) {
+    if (fila == NULL) {
+        return;
+    }
+
+    Eleitor eleitor;
+
+    while (!fila_vazia(fila)) {
+        desenfileirar(fila, &eleitor);
+    }
+
+    free(fila);
+}
+
+// ========================================
+// FILA_PRIORIDADE.C
+// ========================================
+#include <stdio.h>
+#include <stdlib.h>
+
+// Cria uma fila de prioridade dinamicamente
+FilaPrioridade *criar_fila_prioridade(void) {
+    FilaPrioridade *fila = malloc(sizeof(FilaPrioridade));
+
+    if (fila == NULL) {
+        return NULL;
+    }
+
+    fila->inicio = NULL;
+    fila->tamanho = 0;
+
+    return fila;
+}
+
+// Verifica se a fila esta vazia
+int fila_prioridade_vazia(const FilaPrioridade *fila) {
+    return fila == NULL || fila->inicio == NULL;
+}
+
+// Insere respeitando a prioridade e a ordem de chegada
+int inserir_prioridade(FilaPrioridade *fila, Eleitor eleitor) {
+    if (fila == NULL) {
+        return 0;
+    }
+
+    if (eleitor.prioridade != PRIORIDADE_PREFERENCIAL &&
+        eleitor.prioridade != PRIORIDADE_ESPECIAL) {
+        return 0;
+    }
+
+    NoPrioridade *novo = malloc(sizeof(NoPrioridade));
+
+    if (novo == NULL) {
+        return 0;
+    }
+
+    novo->eleitor = eleitor;
+    novo->proximo = NULL;
+
+    // Insercao no inicio
+    if (fila->inicio == NULL ||
+        eleitor.prioridade > fila->inicio->eleitor.prioridade) {
+
+        novo->proximo = fila->inicio;
+        fila->inicio = novo;
+
+    } else {
+
+        NoPrioridade *atual = fila->inicio;
+
+        // Busca a posicao correta
+        while (atual->proximo != NULL &&
+               atual->proximo->eleitor.prioridade >= eleitor.prioridade) {
+
+            atual = atual->proximo;
+        }
+
+        novo->proximo = atual->proximo;
+        atual->proximo = novo;
+    }
+
+    fila->tamanho++;
+
+    return 1;
+}
+
+// Remove o eleitor com maior prioridade
+int remover_prioridade(FilaPrioridade *fila, Eleitor *eleitor) {
+    if (fila_prioridade_vazia(fila) || eleitor == NULL) {
+        return 0;
+    }
+
+    NoPrioridade *removido = fila->inicio;
+
+    *eleitor = removido->eleitor;
+
+    fila->inicio = removido->proximo;
+
+    free(removido);
+
+    fila->tamanho--;
+
+    return 1;
+}
+
+// Consulta o proximo eleitor sem remover
+int consultar_prioridade(const FilaPrioridade *fila, Eleitor *eleitor) {
+    if (fila_prioridade_vazia(fila) || eleitor == NULL) {
+        return 0;
+    }
+
+    *eleitor = fila->inicio->eleitor;
+
+    return 1;
+}
+
+// Exibe os eleitores em ordem de prioridade
+void exibir_fila_prioridade(const FilaPrioridade *fila) {
+    if (fila_prioridade_vazia(fila)) {
+        printf("Fila de prioridade vazia.\n");
+        return;
+    }
+
+    const NoPrioridade *atual = fila->inicio;
+
+    printf("\n--- FILA DE PRIORIDADE ---\n");
+
+    while (atual != NULL) {
+
+        printf("ID: %d | Nome: %s | Idade: %d | Prioridade: %d\n",
+               atual->eleitor.id,
+               atual->eleitor.nome,
+               atual->eleitor.idade,
+               atual->eleitor.prioridade);
+
+        atual = atual->proximo;
+    }
+
+    printf("Total na fila: %d\n", fila->tamanho);
+}
+
+// Libera toda a memoria utilizada
+void liberar_fila_prioridade(FilaPrioridade *fila) {
+    if (fila == NULL) {
+        return;
+    }
+
+    Eleitor eleitor;
+
+    while (!fila_prioridade_vazia(fila)) {
+        remover_prioridade(fila, &eleitor);
+    }
+
+    free(fila);
+}
+
+// ========================================
+// VOTACAO.C
+// ========================================
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "votacao.h"
 
 // Inicializa o sistema de votacao
 SistemaVotacao *criar_sistema(void) {
@@ -447,3 +1004,169 @@ void liberar_sistema(SistemaVotacao *sistema) {
 
     free(sistema);
 }
+
+// ========================================
+// CONSULTAS.C
+// ========================================
+#include <stddef.h>
+
+// Retorna o estado atual da eleicao
+int obter_estado(const SistemaVotacao *sistema) {
+    return sistema ? sistema->estado : -1;
+}
+
+// Retorna o total de eleitores cadastrados
+int obter_total_eleitores(const SistemaVotacao *sistema) {
+    return sistema ? sistema->total_eleitores : 0;
+}
+
+// Retorna o total de eleitores que votaram
+int obter_total_votantes(const SistemaVotacao *sistema) {
+    return sistema ? sistema->total_votantes : 0;
+}
+
+// Retorna os votos em branco
+int obter_votos_brancos(const SistemaVotacao *sistema) {
+    return sistema ? sistema->votos_brancos : 0;
+}
+
+// Retorna os votos nulos
+int obter_votos_nulos(const SistemaVotacao *sistema) {
+    return sistema ? sistema->votos_nulos : 0;
+}
+
+// Retorna os votos validos
+int obter_votos_validos(const SistemaVotacao *sistema) {
+
+    if (sistema == NULL) {
+        return 0;
+    }
+
+    return total_votos(sistema->candidatos);
+}
+
+// Verifica se a cabine esta ocupada
+int obter_cabine_ocupada(const SistemaVotacao *sistema) {
+    return sistema ? sistema->cabine_ocupada : 0;
+}
+
+// Retorna o nome do eleitor autorizado
+const char *obter_eleitor_atual(
+    const SistemaVotacao *sistema
+) {
+    if (sistema == NULL || !sistema->cabine_ocupada) {
+        return "";
+    }
+
+    return sistema->eleitor_atual.nome;
+}
+
+// Quantidade de eleitores na fila comum
+int obter_tamanho_fila_comum(
+    const SistemaVotacao *sistema
+) {
+    if (sistema == NULL || sistema->fila_comum == NULL) {
+        return 0;
+    }
+
+    return sistema->fila_comum->tamanho;
+}
+
+// Quantidade de eleitores na fila prioritaria
+int obter_tamanho_fila_prioritaria(
+    const SistemaVotacao *sistema
+) {
+    if (sistema == NULL ||
+        sistema->fila_prioritaria == NULL) {
+
+        return 0;
+    }
+
+    return sistema->fila_prioritaria->tamanho;
+}
+
+// Retorna a quantidade de candidatos
+int obter_total_candidatos(
+    const SistemaVotacao *sistema
+) {
+    if (sistema == NULL || sistema->candidatos == NULL) {
+        return 0;
+    }
+
+    return sistema->candidatos->tamanho;
+}
+
+// Percorre a lista encadeada ate uma posicao
+static const NoCandidato *buscar_por_posicao(
+    const SistemaVotacao *sistema,
+    int posicao
+) {
+    if (sistema == NULL ||
+        sistema->candidatos == NULL ||
+        posicao < 0) {
+
+        return NULL;
+    }
+
+    const NoCandidato *atual =
+        sistema->candidatos->inicio;
+
+    int indice = 0;
+
+    while (atual != NULL) {
+
+        if (indice == posicao) {
+            return atual;
+        }
+
+        atual = atual->proximo;
+        indice++;
+    }
+
+    return NULL;
+}
+
+// Retorna o numero do candidato
+int obter_numero_candidato(
+    const SistemaVotacao *sistema,
+    int posicao
+) {
+    const NoCandidato *no =
+        buscar_por_posicao(sistema, posicao);
+
+    return no ? no->candidato.numero : -1;
+}
+
+// Retorna o nome do candidato
+const char *obter_nome_candidato(
+    const SistemaVotacao *sistema,
+    int posicao
+) {
+    const NoCandidato *no =
+        buscar_por_posicao(sistema, posicao);
+
+    return no ? no->candidato.nome : "";
+}
+
+// Retorna o partido do candidato
+const char *obter_partido_candidato(
+    const SistemaVotacao *sistema,
+    int posicao
+) {
+    const NoCandidato *no =
+        buscar_por_posicao(sistema, posicao);
+
+    return no ? no->candidato.partido : "";
+}
+
+// Retorna a quantidade de votos do candidato
+int obter_votos_candidato(
+    const SistemaVotacao *sistema,
+    int posicao
+) {
+    const NoCandidato *no =
+        buscar_por_posicao(sistema, posicao);
+
+    return no ? no->candidato.votos : -1;
+}
+

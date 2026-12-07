@@ -1,8 +1,8 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -pedantic -std=c11
 
-FONTES = fila.c fila_prioridade.c lista.c votacao.c consultas.c
-HEADERS = fila.h fila_prioridade.h lista.h votacao.h consultas.h
+FONTES = votacao.c
+HEADERS = votacao.h
 
 EXECUTAVEL = sistema_votacao
 BIBLIOTECA = libvotacao.so
