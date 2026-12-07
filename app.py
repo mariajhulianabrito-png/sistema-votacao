@@ -220,7 +220,7 @@ def votar():
 
     dados = dados_json()
 
-    numero = inteiro(dados, "numero", 0, 99)
+    numero = inteiro(dados, "numero", -1, 99)
 
     sucesso = motor.votar(numero)
 
