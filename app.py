@@ -423,17 +423,17 @@ def erro_dados(erro):
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", pagina="painel", titulo="Painel do Mesário")
 
 
 @app.route("/urna")
 def urna():
-    return render_template("urna.html")
+    return render_template("index.html", pagina="urna", titulo="Urna Eletrônica")
 
 
 @app.route("/apuracao")
 def apuracao():
-    return render_template("apuracao.html")
+    return render_template("index.html", pagina="apuracao", titulo="Apuração")
 
 
 # =====================================

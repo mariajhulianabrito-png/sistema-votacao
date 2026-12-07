@@ -1,12 +1,11 @@
-
 <!DOCTYPE html>
-<html lang="pt-BR" class="pagina-painel">
+<html lang="pt-BR" class="pagina-{{ pagina }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Painel do Mesário | Sistema Eleitoral</title>
+    <title>{{ titulo }} | Sistema Eleitoral</title>
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
@@ -14,7 +13,9 @@
 
 <body>
 
-    <header>
+{% if pagina == 'painel' %}
+
+<header>
         <div>
             <h1>Sistema Eleitoral</h1>
             <p>Votação e Apuração em Tempo Real</p>
@@ -266,6 +267,241 @@
         Projeto acadêmico de Estrutura de Dados — IDP
         | Simulação eleitoral | C + Python + Flask
     </footer>
+
+{% elif pagina == 'urna' %}
+
+<header class="cabecalho">
+        <h1>Sistema Eleitoral</h1>
+        <p>Urna eletrônica — Simulação acadêmica</p>
+
+        <a href="/">Painel do mesário</a>
+    </header>
+
+    <main class="container">
+
+        <div id="statusUrna" class="status">
+            Aguardando autorização do mesário
+        </div>
+
+        <section class="urna">
+
+            <!-- Tela da urna -->
+
+            <div class="tela">
+
+                <div id="telaEspera">
+                    <h2>AGUARDE</h2>
+
+                    <p>
+                        O mesário precisa autorizar
+                        a sua votação.
+                    </p>
+                </div>
+
+                <div id="telaVotacao" hidden>
+
+                    <p>SEU VOTO PARA</p>
+
+                    <h2>Representante</h2>
+
+                    <div class="numero">
+                        <span>Número:</span>
+
+                        <div id="digito1"
+                             class="digito"></div>
+
+                        <div id="digito2"
+                             class="digito"></div>
+                    </div>
+
+                    <div id="dadosCandidato">
+
+                        <p id="nomeCandidato"></p>
+
+                        <p id="partidoCandidato"></p>
+
+                        <h2 id="tipoVoto"></h2>
+
+                    </div>
+
+                    <div class="instrucoes">
+                        <p>CONFIRMA para votar.</p>
+                        <p>CORRIGE para reiniciar.</p>
+                    </div>
+
+                </div>
+
+                <div id="telaFim" hidden>
+                    <h1>FIM</h1>
+                    <p>Voto registrado com sucesso!</p>
+                </div>
+
+            </div>
+
+            <!-- Teclado da urna -->
+
+            <div class="painel">
+
+                <div class="identificacao">
+                    SISTEMA ELEITORAL
+                </div>
+
+                <div class="teclado">
+
+                    <button onclick="digitar(1)">1</button>
+                    <button onclick="digitar(2)">2</button>
+                    <button onclick="digitar(3)">3</button>
+
+                    <button onclick="digitar(4)">4</button>
+                    <button onclick="digitar(5)">5</button>
+                    <button onclick="digitar(6)">6</button>
+
+                    <button onclick="digitar(7)">7</button>
+                    <button onclick="digitar(8)">8</button>
+                    <button onclick="digitar(9)">9</button>
+
+                    <button class="zero"
+                            onclick="digitar(0)">0</button>
+
+                </div>
+
+                <div class="acoes">
+
+                    <button class="branco"
+                            onclick="votarBranco()">
+                        BRANCO
+                    </button>
+
+                    <button class="corrige"
+                            onclick="corrigir()">
+                        CORRIGE
+                    </button>
+
+                    <button class="confirma"
+                            onclick="confirmarVoto()">
+                        CONFIRMA
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <p id="mensagem" class="mensagem"
+           role="status"></p>
+
+    </main>
+
+    <footer>
+        Projeto acadêmico — Estruturas de Dados
+    </footer>
+
+
+{% elif pagina == 'apuracao' %}
+
+    <header>
+        <div>
+            <h1>Sistema Eleitoral</h1>
+            <p>Apuração dos votos em tempo real</p>
+        </div>
+
+        <span class="conexao" id="conexao-apuracao">
+            Conectando...
+        </span>
+    </header>
+
+    <nav>
+        <a href="/">Painel do mesário</a>
+        <a href="/urna">Urna eletrônica</a>
+        <a href="/apuracao" class="ativo">Apuração</a>
+    </nav>
+
+    <main>
+
+        <h2>Apuração dos votos</h2>
+
+        <p class="subtitulo">
+            Acompanhe os resultados da eleição em tempo real.
+        </p>
+
+        <section class="card">
+            <h3>Situação da eleição</h3>
+            <strong id="estado-apuracao">
+                Carregando...
+            </strong>
+        </section>
+
+        <section class="indicadores indicadores-apuracao">
+
+            <div class="card indicador">
+                <span>Eleitores cadastrados</span>
+                <strong id="ap-total-eleitores">0</strong>
+            </div>
+
+            <div class="card indicador">
+                <span>Votos registrados</span>
+                <strong id="ap-total-votantes">0</strong>
+            </div>
+
+            <div class="card indicador">
+                <span>Participação eleitoral</span>
+                <strong id="ap-participacao">0%</strong>
+            </div>
+
+            <div class="card indicador">
+                <span>Votos válidos</span>
+                <strong id="ap-validos" class="verde">0</strong>
+            </div>
+
+            <div class="card indicador">
+                <span>Votos brancos</span>
+                <strong id="ap-brancos">0</strong>
+            </div>
+
+            <div class="card indicador">
+                <span>Votos nulos</span>
+                <strong id="ap-nulos" class="vermelho">0</strong>
+            </div>
+
+        </section>
+
+        <section class="card resultado-final"
+                 id="resultado-final" hidden>
+
+            <h3>Resultado final da eleição</h3>
+
+            <div id="vencedor"></div>
+
+        </section>
+
+        <section class="card">
+
+            <h3>Ranking dos candidatos</h3>
+
+            <p class="subtitulo">
+                Classificação determinada pela lista
+                encadeada implementada em C.
+            </p>
+
+            <div id="ranking-candidatos">
+                Aguardando resultados...
+            </div>
+
+        </section>
+
+        <p class="subtitulo" id="ultima-atualizacao">
+            Aguardando atualização...
+        </p>
+
+    </main>
+
+    <footer>
+        Projeto acadêmico de Estrutura de Dados — IDP
+        | Simulação eleitoral | C + Python + Flask
+    </footer>
+
+{% endif %}
 
     <script src="{{ url_for('static', filename='script.js') }}">
     </script>

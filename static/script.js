@@ -750,3 +750,312 @@ window.votarBranco = votarBranco;
 window.corrigir = corrigir;
 window.confirmarVoto = confirmarVoto;
 }
+
+
+/* =====================================
+   APURACAO DOS VOTOS
+   ===================================== */
+
+if (window.location.pathname === "/apuracao") {
+
+    const elemento = (id) => document.getElementById(id);
+
+    const estados = {
+        0: "Aguardando início",
+        1: "Eleição em andamento",
+        2: "Eleição encerrada"
+    };
+
+    function formatarPercentual(valor) {
+
+        return Number(valor).toLocaleString("pt-BR", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }) + "%";
+
+    }
+
+    function atualizarIndicadores(status) {
+
+        elemento("estado-apuracao").textContent =
+            estados[status.estado] || "Indisponível";
+
+        elemento("ap-total-eleitores").textContent =
+            status.total_eleitores;
+
+        elemento("ap-total-votantes").textContent =
+            status.total_votantes;
+
+        elemento("ap-validos").textContent =
+            status.votos_validos;
+
+        elemento("ap-brancos").textContent =
+            status.votos_brancos;
+
+        elemento("ap-nulos").textContent =
+            status.votos_nulos;
+
+        const participacao = status.total_eleitores > 0
+            ? status.total_votantes /
+              status.total_eleitores * 100
+            : 0;
+
+        elemento("ap-participacao").textContent =
+            formatarPercentual(participacao);
+
+    }
+
+    function criarElemento(tag, classe, texto) {
+
+        const item = document.createElement(tag);
+
+        if (classe) {
+            item.className = classe;
+        }
+
+        if (texto !== undefined) {
+            item.textContent = texto;
+        }
+
+        return item;
+
+    }
+
+    function atualizarRanking(candidatos) {
+
+        const ranking = elemento("ranking-candidatos");
+
+        ranking.replaceChildren();
+
+        if (candidatos.length === 0) {
+
+            ranking.textContent =
+                "Nenhum candidato cadastrado.";
+
+            return;
+
+        }
+
+        candidatos.forEach((candidato) => {
+
+            const item = criarElemento(
+                "div", "ranking-item"
+            );
+
+            const posicao = criarElemento(
+                "div",
+                "ranking-posicao",
+                candidato.posicao + "º"
+            );
+
+            const dados = criarElemento("div");
+
+            const nome = criarElemento(
+                "div",
+                "ranking-nome",
+                candidato.nome
+            );
+
+            const partido = criarElemento(
+                "div",
+                "ranking-partido",
+                "Número " + candidato.numero +
+                " | " + candidato.partido
+            );
+
+            const barra = criarElemento(
+                "div", "barra-ranking"
+            );
+
+            const preenchimento = criarElemento(
+                "div", "barra-preenchimento"
+            );
+
+            preenchimento.style.width =
+                Math.max(0, Math.min(
+                    100, Number(candidato.percentual)
+                )) + "%";
+
+            barra.appendChild(preenchimento);
+
+            dados.append(nome, partido, barra);
+
+            const votos = criarElemento(
+                "div", "ranking-votos"
+            );
+
+            votos.append(
+
+                criarElemento(
+                    "strong",
+                    "",
+                    formatarPercentual(
+                        candidato.percentual
+                    )
+                ),
+
+                criarElemento(
+                    "small",
+                    "",
+                    candidato.votos + " voto(s)"
+                )
+
+            );
+
+            item.append(posicao, dados, votos);
+
+            ranking.appendChild(item);
+
+        });
+
+    }
+
+    function atualizarResultado(status, candidatos) {
+
+        const resultado = elemento("resultado-final");
+        const vencedor = elemento("vencedor");
+
+        resultado.hidden = status.estado !== 2;
+
+        vencedor.replaceChildren();
+
+        if (status.estado !== 2) {
+            return;
+        }
+
+        if (
+            candidatos.length === 0 ||
+            status.votos_validos === 0
+        ) {
+
+            vencedor.textContent =
+                "Eleição encerrada sem votos válidos.";
+
+            return;
+
+        }
+
+        const maiorQuantidade = Math.max(
+            ...candidatos.map(c => c.votos)
+        );
+
+        const vencedores = candidatos.filter(
+            c => c.votos === maiorQuantidade
+        );
+
+        if (vencedores.length > 1) {
+
+            vencedor.appendChild(
+                criarElemento(
+                    "h3", "", "Empate eleitoral"
+                )
+            );
+
+            vencedores.forEach(candidato => {
+
+                vencedor.appendChild(
+                    criarElemento(
+                        "p",
+                        "",
+                        candidato.nome + " — " +
+                        candidato.votos + " votos"
+                    )
+                );
+
+            });
+
+            return;
+
+        }
+
+        const candidato = vencedores[0];
+
+        vencedor.append(
+
+            criarElemento(
+                "h2", "verde", candidato.nome
+            ),
+
+            criarElemento(
+                "p",
+                "",
+                "Número: " + candidato.numero +
+                " | Partido: " + candidato.partido
+            ),
+
+            criarElemento(
+                "p",
+                "",
+                candidato.votos + " votos válidos — " +
+                formatarPercentual(candidato.percentual)
+            )
+
+        );
+
+    }
+
+    let atualizando = false;
+
+    async function atualizarApuracao() {
+
+        if (atualizando) {
+            return;
+        }
+
+        atualizando = true;
+
+        try {
+
+            const resposta = await fetch(
+                "/api/painel",
+                { cache: "no-store" }
+            );
+
+            if (!resposta.ok) {
+                throw new Error("Falha na consulta");
+            }
+
+            const dados = await resposta.json();
+
+            atualizarIndicadores(dados.status);
+
+            atualizarRanking(dados.ranking);
+
+            atualizarResultado(
+                dados.status,
+                dados.ranking
+            );
+
+            elemento("conexao-apuracao").textContent =
+                "Motor C conectado";
+
+            elemento("conexao-apuracao").style.color =
+                "#86efac";
+
+            elemento("ultima-atualizacao").textContent =
+                "Última atualização: " +
+                new Date().toLocaleTimeString("pt-BR");
+
+        } catch (erro) {
+
+            elemento("conexao-apuracao").textContent =
+                "Falha na conexão";
+
+            elemento("conexao-apuracao").style.color =
+                "#fca5a5";
+
+            console.error(erro);
+
+        } finally {
+
+            atualizando = false;
+
+        }
+
+    }
+
+    atualizarApuracao();
+
+    setInterval(atualizarApuracao, 1000);
+
+}
