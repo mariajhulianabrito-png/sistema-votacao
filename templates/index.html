@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Sistema Eleitoral</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #14243b;
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .painel {
+            background: white;
+            max-width: 650px;
+            margin: auto;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px #00000010;
+        }
+
+        .status {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        a {
+            display: inline-block;
+            background: #14243b;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="painel">
+
+        <p>PROJETO ACADÊMICO — ESTRUTURA DE DADOS</p>
+
+        <h1>Sistema Eleitoral</h1>
+
+        <h2>Votação e Apuração em Tempo Real</h2>
+
+        <p class="status" id="status">
+            Verificando conexão...
+        </p>
+
+        <p>
+            Sistema desenvolvido em C,
+            integrado ao Python com ctypes e Flask.
+        </p>
+
+        <a href="/api/status">
+            Consultar sistema
+        </a>
+
+        <a href="/api/ranking">
+            Consultar ranking
+        </a>
+
+    </div>
+
+    <script>
+        fetch("/api/status")
+            .then(resposta => {
+                if (!resposta.ok) {
+                    throw new Error("Falha na API");
+                }
+
+                return resposta.json();
+            })
+            .then(dados => {
+                document.getElementById("status")
+                    .textContent =
+                    "Motor eleitoral conectado com sucesso!";
+            })
+            .catch(() => {
+                document.getElementById("status")
+                    .textContent =
+                    "Erro na conexão com o motor eleitoral.";
+            });
+    </script>
+
+</body>
+</html>
