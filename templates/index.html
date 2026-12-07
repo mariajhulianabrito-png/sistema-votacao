@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,91 +6,268 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Sistema Eleitoral</title>
+    <title>Painel do Mesário | Sistema Eleitoral</title>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f1f5f9;
-            color: #14243b;
-            text-align: center;
-            padding: 60px 20px;
-        }
-
-        .painel {
-            background: white;
-            max-width: 650px;
-            margin: auto;
-            padding: 40px;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px #00000010;
-        }
-
-        .status {
-            color: #15803d;
-            font-weight: bold;
-        }
-
-        a {
-            display: inline-block;
-            background: #14243b;
-            color: white;
-            padding: 14px 24px;
-            border-radius: 8px;
-            text-decoration: none;
-            margin: 8px;
-        }
-    </style>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
-    <div class="painel">
+    <header>
+        <div>
+            <h1>Sistema Eleitoral</h1>
+            <p>Votação e Apuração em Tempo Real</p>
+        </div>
 
-        <p>PROJETO ACADÊMICO — ESTRUTURA DE DADOS</p>
+        <span class="conexao" id="conexao">
+            Conectando...
+        </span>
+    </header>
 
-        <h1>Sistema Eleitoral</h1>
+    <nav>
+        <a href="/" class="ativo">Painel do mesário</a>
+        <a href="/urna">Urna eletrônica</a>
+        <a href="/apuracao">Apuração</a>
+    </nav>
 
-        <h2>Votação e Apuração em Tempo Real</h2>
+    <main>
 
-        <p class="status" id="status">
-            Verificando conexão...
+        <h2>Painel do mesário</h2>
+
+        <p class="subtitulo">
+            Gerencie os eleitores, as filas de atendimento
+            e o funcionamento da seção eleitoral.
         </p>
 
-        <p>
-            Sistema desenvolvido em C,
-            integrado ao Python com ctypes e Flask.
-        </p>
+        <div id="mensagem" class="mensagem"
+             role="status" hidden></div>
 
-        <a href="/api/status">
-            Consultar sistema
-        </a>
+        <section class="indicadores">
 
-        <a href="/api/ranking">
-            Consultar ranking
-        </a>
+            <div class="card indicador">
+                <span>Eleitores cadastrados</span>
+                <strong id="total-eleitores">0</strong>
+            </div>
 
-    </div>
+            <div class="card indicador">
+                <span>Votos registrados</span>
+                <strong id="total-votantes"
+                        class="verde">0</strong>
+            </div>
 
-    <script>
-        fetch("/api/status")
-            .then(resposta => {
-                if (!resposta.ok) {
-                    throw new Error("Falha na API");
-                }
+            <div class="card indicador comum">
+                <span>Fila comum</span>
+                <strong id="fila-comum">0</strong>
+            </div>
 
-                return resposta.json();
-            })
-            .then(dados => {
-                document.getElementById("status")
-                    .textContent =
-                    "Motor eleitoral conectado com sucesso!";
-            })
-            .catch(() => {
-                document.getElementById("status")
-                    .textContent =
-                    "Erro na conexão com o motor eleitoral.";
-            });
+            <div class="card indicador prioridade">
+                <span>Fila prioritária</span>
+                <strong id="fila-prioritaria"
+                        class="laranja">0</strong>
+            </div>
+
+        </section>
+
+        <section class="card">
+
+            <h3>Controle da eleição</h3>
+
+            <p>
+                Situação:
+                <strong id="estado">Carregando...</strong>
+            </p>
+
+            <div class="cabine" id="cabine">
+
+                <strong id="cabine-status">
+                    Verificando cabine...
+                </strong>
+
+                <p id="eleitor-atual"></p>
+
+            </div>
+
+            <div class="acoes">
+
+                <button id="iniciar"
+                        class="botao-verde"
+                        onclick="acao('/api/iniciar')">
+                    Iniciar eleição
+                </button>
+
+                <button id="chamar"
+                        onclick="acao('/api/chamar')">
+                    Chamar próximo eleitor
+                </button>
+
+                <a href="/urna"
+                   target="_blank"
+                   rel="noopener"
+                   class="botao botao-azul">
+                    Abrir urna
+                </a>
+
+                <button id="encerrar"
+                        class="botao-vermelho"
+                        onclick="encerrarEleicao()">
+                    Encerrar eleição
+                </button>
+
+            </div>
+
+        </section>
+
+        <div class="grade">
+
+            <section class="card">
+
+                <h3>Cadastrar eleitor</h3>
+
+                <form id="form-eleitor">
+
+                    <label for="id-eleitor">
+                        Número de identificação
+                    </label>
+
+                    <input id="id-eleitor"
+                           type="number"
+                           min="1"
+                           max="2147483647"
+                           required>
+
+                    <label for="nome-eleitor">
+                        Nome completo
+                    </label>
+
+                    <input id="nome-eleitor"
+                           maxlength="49"
+                           required>
+
+                    <label for="idade">
+                        Idade
+                    </label>
+
+                    <input id="idade"
+                           type="number"
+                           min="16"
+                           max="130"
+                           required>
+
+                    <label class="checkbox">
+
+                        <input type="checkbox"
+                               id="preferencial">
+
+                        Atendimento preferencial
+
+                    </label>
+
+                    <button class="largo"
+                            type="submit">
+                        Cadastrar eleitor
+                    </button>
+
+                </form>
+
+            </section>
+
+            <section class="card">
+
+                <h3>Cadastrar candidato</h3>
+
+                <form id="form-candidato">
+
+                    <label for="numero-candidato">
+                        Número eleitoral
+                    </label>
+
+                    <input id="numero-candidato"
+                           type="number"
+                           min="10"
+                           max="99"
+                           required>
+
+                    <label for="nome-candidato">
+                        Nome do candidato
+                    </label>
+
+                    <input id="nome-candidato"
+                           maxlength="49"
+                           required>
+
+                    <label for="partido">
+                        Partido
+                    </label>
+
+                    <input id="partido"
+                           maxlength="19"
+                           required>
+
+                    <button class="largo"
+                            type="submit">
+                        Cadastrar candidato
+                    </button>
+
+                </form>
+
+            </section>
+
+        </div>
+
+        <section class="card" style="margin-top:20px">
+
+            <h3>Gerenciamento das filas</h3>
+
+            <div class="filas">
+
+                <div class="fila fila-prioritaria">
+
+                    <h3>Fila prioritária</h3>
+
+                    <p>
+                        <strong id="espera-prioritaria">0</strong>
+                        eleitores aguardando
+                    </p>
+
+                    <small>
+                        Atendimento conforme o nível de prioridade.
+                    </small>
+
+                </div>
+
+                <div class="fila fila-comum">
+
+                    <h3>Fila comum</h3>
+
+                    <p>
+                        <strong id="espera-comum">0</strong>
+                        eleitores aguardando
+                    </p>
+
+                    <small>
+                        Atendimento por ordem de chegada (FIFO).
+                    </small>
+
+                </div>
+
+            </div>
+
+            <p class="subtitulo">
+                A ordem de atendimento é determinada
+                pelas estruturas de dados implementadas em C.
+            </p>
+
+        </section>
+
+    </main>
+
+    <footer>
+        Projeto acadêmico de Estrutura de Dados — IDP
+        | Simulação eleitoral | C + Python + Flask
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}">
     </script>
 
 </body>
